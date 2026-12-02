@@ -110,14 +110,17 @@ private void AbrirRanking()
         () => Destroy(painel)
     );
 
-    if (string.IsNullOrEmpty(LootLocker.LootLockerConfig.current?.apiKey))
+    if (!LootLockerBootstrap.GarantirInicializado())
     {
-        texto.text = "RANKING GLOBAL\n\nAPI Key do LootLocker não configurada.\nO jogo local funciona normalmente.";
+        texto.text = "RANKING GLOBAL\n\nNão foi possível inicializar o LootLocker.";
         return;
     }
 
     string identificador =
         PlayerPrefs.GetString("LootLockerGuestId", "");
+
+    if (string.IsNullOrWhiteSpace(identificador))
+        identificador = null;
 
     LootLockerSDKManager.StartGuestSession(identificador, sessao =>
     {
@@ -125,7 +128,10 @@ private void AbrirRanking()
 
         if (!sessao.success)
         {
-            texto.text = "Erro ao conectar ao ranking.";
+            string detalhe = sessao.errorData != null
+                ? sessao.errorData.message
+                : "sem detalhes";
+            texto.text = "Erro ao conectar ao ranking.\n" + detalhe;
             Debug.LogWarning("Ranking indisponível: " + sessao.errorData);
             return;
         }
@@ -140,7 +146,7 @@ private void AbrirRanking()
         }
 
         LootLockerSDKManager.GetScoreList(
-            "chute_milionario",
+            LootLockerBootstrap.LeaderboardKey,
             10,
             0,
             resposta =>
@@ -149,8 +155,13 @@ private void AbrirRanking()
 
                 if (!resposta.success)
                 {
-                    texto.text = "Erro ao carregar o ranking.";
-                    Debug.LogError(resposta.errorData.ToString());
+                    string detalhe = resposta.errorData != null
+                        ? resposta.errorData.message
+                        : "sem detalhes";
+                    texto.text = "Erro ao carregar o ranking.\n" + detalhe;
+                    Debug.LogError(resposta.errorData != null
+                        ? resposta.errorData.ToString()
+                        : "erro desconhecido");
                     return;
                 }
 

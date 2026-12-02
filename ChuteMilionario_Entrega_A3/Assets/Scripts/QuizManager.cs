@@ -281,9 +281,9 @@ private void EnviarPontuacaoRanking(int pontos)
         return;
     }
 
-    if (string.IsNullOrEmpty(LootLocker.LootLockerConfig.current?.apiKey))
+    if (!LootLockerBootstrap.GarantirInicializado())
     {
-        Debug.Log("LootLocker sem API Key. Pontuação local: " + pontos);
+        Debug.LogWarning("LootLocker sem init. Pontuação local: " + pontos);
         return;
     }
 
@@ -293,6 +293,8 @@ private void EnviarPontuacaoRanking(int pontos)
         nome = "Jogador";
 
     string identificador = PlayerPrefs.GetString("LootLockerGuestId", "");
+    if (string.IsNullOrWhiteSpace(identificador))
+        identificador = null;
 
     Debug.Log("Enviando pontuação de: " + nome);
 
@@ -325,7 +327,7 @@ private void EnviarPontuacaoRanking(int pontos)
             LootLockerSDKManager.SubmitScore(
                 "",
                 pontos,
-                "chute_milionario",
+                LootLockerBootstrap.LeaderboardKey,
                 envio =>
                 {
                     if (envio.success)
